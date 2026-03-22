@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: service-a
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+
+server:
+  port: 8081
+
+services:
+  service-b:
+    url: http://localhost:8082   # overridden to http://service-b:8082 in Docker
+
+rabbit:
+  exchange: events.exchange
+  routing-key: events.routingkey
+
+# Expose actuator endpoints so you can watch circuit breaker state
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,circuitbreakers
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      service-b: # must match the name in @CircuitBreaker
+        sliding-window-size: 5          # evaluate last 5 calls
+        failure-rate-threshold: 50      # open if ≥50% of calls fail
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 2
+        register-health-indicator: true
+
+timelimiter:
+  instances:
+    service-b:
+      timeout-duration: 2s            # fail after 2 seconds — fires fallback
