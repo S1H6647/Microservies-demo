@@ -1,0 +1,57 @@
+services:
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: rabbitmq
+    expose:
+      - "5672"        # internal only — services talk to it inside Docker network
+    ports:
+      - "15672:15672" # management UI stays public so you can watch messages
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+  service-b:
+    build:
+      context: ..
+      dockerfile: service-b/Dockerfile
+    container_name: service-b
+    expose:
+      - "8082"
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq   # overrides spring.rabbitmq.host
+    depends_on:
+      - rabbitmq
+
+  service-a:
+    build:
+      context: ..
+      dockerfile: service-a/Dockerfile
+    container_name: service-a
+    expose:
+      - "8081"
+    environment:
+      SERVICES_SERVICE-B_URL: http://service-b:8082
+      SPRING_RABBITMQ_HOST: rabbitmq
+    depends_on:
+      - service-b
+      - rabbitmq
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: gateway/Dockerfile
+    container_name: gateway
+    ports:
+      - "8080:8080"
+    environment:
+      SERVICES_SERVICE-A_URL: http://service-a:8081
+      SERVICES_SERVICE-B_URL: http://service-b:8082
+    depends_on:
+      - service-a
+      - service-b
+
+volumes:
+  rabbitmq_data:
