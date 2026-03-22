@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: gateway
+
+server:
+  port: 8080
+
+services:
+  service-a:
+    url: http://localhost:8081
+  service-b:
+    url: http://localhost:8082
+
+# JWT secret — in production this comes from a secret manager, never hardcoded
+jwt:
+  secret: "3f8a2b1c9d4e7f6a0b5c2d8e1f3a7b4c9d2e6f0a3b7c1d5e8f2a4b6c0d3e7f1a"
+  expiration-ms: 86_400_000   # 1 day
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
